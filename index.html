@@ -33,6 +33,8 @@
 
     <!-- Chart.js для графиков -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Supabase JS SDK для корректной работы с publishable и anon ключами -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 
     <style>
         :root {
@@ -364,7 +366,7 @@
                                         </div>
                                     </div>
                                     <div>
-                                        <div id="kpi-feed-cost-day" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">0 ₽</div>
+                                        <div id="kpi-feed-cost-day" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">0 ₸</div>
                                         <div class="flex items-center gap-1.5 text-xs sm:text-sm text-zinc-300 mt-1">
                                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                                             <span>Кормодень/гол</span>
@@ -400,9 +402,9 @@
                                 <div class="glass-card rounded-[28px] p-5 flex items-center justify-between gap-4">
                                     <div class="space-y-1.5 min-w-0">
                                         <div class="text-sm font-semibold text-zinc-300">Финансовый баланс базы</div>
-                                        <div id="kpi-net-profit" class="text-2xl sm:text-3xl font-extrabold text-[#d8f275] tracking-tight truncate">0 ₽</div>
-                                        <div id="kpi-cashflow-detail" class="text-xs sm:text-sm text-zinc-400 truncate">Доходы 0 ₽ · Расходы 0 ₽</div>
-                                        <div id="kpi-herd-feed-day" class="text-xs text-amber-300">Корма на стадо: 0 ₽/сут</div>
+                                        <div id="kpi-net-profit" class="text-2xl sm:text-3xl font-extrabold text-[#d8f275] tracking-tight truncate">0 ₸</div>
+                                        <div id="kpi-cashflow-detail" class="text-xs sm:text-sm text-zinc-400 truncate">Доходы 0 ₸ · Расходы 0 ₸</div>
+                                        <div id="kpi-herd-feed-day" class="text-xs text-amber-300">Корма на стадо: 0 ₸/сут</div>
                                     </div>
                                     <div class="w-28 h-28 shrink-0">
                                         <canvas id="financeChart"></canvas>
@@ -536,7 +538,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
                                     <h2 class="text-lg sm:text-xl font-bold text-white">Склад кормов и расчёт рациона</h2>
-                                    <p id="feeding-summary-line" class="text-xs sm:text-sm text-zinc-400">Стоимость склада: 0 ₽ · Суточный рацион стада: 0 кг / 0 ₽</p>
+                                    <p id="feeding-summary-line" class="text-xs sm:text-sm text-zinc-400">Стоимость склада: 0 ₸ · Суточный рацион стада: 0 кг / 0 ₸</p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <button type="button" onclick="openAddFeedModal()" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-sm font-semibold">
@@ -602,7 +604,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
                                     <h2 class="text-lg sm:text-xl font-bold text-white">Финансовый журнал и зарплата</h2>
-                                    <p id="finance-summary-line" class="text-xs sm:text-sm text-zinc-400">Доходы: 0 ₽ · Расходы: 0 ₽ · Баланс: 0 ₽</p>
+                                    <p id="finance-summary-line" class="text-xs sm:text-sm text-zinc-400">Доходы: 0 ₸ · Расходы: 0 ₸ · Баланс: 0 ₸</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                                     <button type="button" onclick="openAddFinanceModal('Зарплата')" class="px-4 py-2.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/30 text-sm font-semibold">
@@ -655,7 +657,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
                                     <h2 class="text-lg sm:text-xl font-bold text-white">Ветеринарный журнал и карантин</h2>
-                                    <p id="vet-summary-line" class="text-xs sm:text-sm text-zinc-400">Обработок: 0 · На карантине: 0 · Затраты на ветпрепараты: 0 ₽</p>
+                                    <p id="vet-summary-line" class="text-xs sm:text-sm text-zinc-400">Обработок: 0 · На карантине: 0 · Затраты на ветпрепараты: 0 ₸</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <select id="vet-status-filter" onchange="renderVetSection()" class="bg-black/40 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white">
@@ -803,62 +805,14 @@
                                         Подключить и синхронизировать
                                     </button>
                                     <button type="button" onclick="manualCloudSyncNow()" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-sm font-semibold">
-                                        Обновить сейчас
+                                        Проверить и обновить
                                     </button>
                                     <button type="button" onclick="disableCloudSync()" class="px-4 py-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-xs sm:text-sm font-semibold">
                                         Отключить облако
                                     </button>
                                 </div>
-
-                                <details class="glass-card-strong rounded-2xl p-4 text-xs sm:text-sm text-zinc-300">
-                                    <summary class="cursor-pointer font-semibold text-white">Инструкция: как настроить бесплатное облако за 2 минуты (без карты)</summary>
-                                    <ol class="list-decimal list-inside space-y-2 mt-3 text-zinc-300">
-                                        <li>Зайдите на <strong>supabase.com</strong> → создайте бесплатный проект (Free tier).</li>
-                                        <li>Откройте в меню слева <strong>SQL Editor</strong> → нажмите <strong>New query</strong>, вставьте этот код и нажмите <strong>Run</strong>:
-                                            <div class="mt-1.5 flex items-center justify-between gap-2 bg-black/60 border border-white/10 rounded-xl p-2.5 font-mono text-xs text-[#d8f275] overflow-x-auto">
-                                                <code id="supabase-sql-snippet">create table if not exists public.farm_sync (farm_id text primary key, payload jsonb not null, updated_at bigint not null); alter table public.farm_sync disable row level security;</code>
-                                                <button type="button" onclick="copySupabaseSql()" class="px-3 py-1 rounded-lg bg-white/10 text-white font-sans text-xs shrink-0">Копировать</button>
-                                            </div>
-                                        </li>
-                                        <li>Перейдите в <strong>Project Settings → API</strong>, скопируйте <strong>Project URL</strong> и <strong>anon public key</strong>, вставьте выше и придумайте свой секретный <strong>Код фермы</strong>.</li>
-                                        <li>Введите эти же 3 поля на iPhone и на компьютере — после этого все изменения будут синхронизироваться автоматически каждые 8 секунд и при каждом сохранении.</li>
-                                    </ol>
-                                </details>
-                            </div>
-
-                            <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-3">
-                                <h3 class="text-base sm:text-lg font-bold text-white">Экспорт базы данных</h3>
-                                <p class="text-xs sm:text-sm text-zinc-400">Скачайте полный снимок поголовья, кормов, финансов, ветжурнала, поставщиков и плана загонов.</p>
-                                <button type="button" onclick="exportDatabaseJson()" class="px-5 py-2.5 rounded-full bg-[#d8f275] hover:brightness-95 text-zinc-950 text-sm font-bold">
-                                    Скачать JSON-бэкап
-                                </button>
-                            </div>
-
-                            <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-3">
-                                <h3 class="text-base sm:text-lg font-bold text-white">Импорт базы данных</h3>
-                                <p class="text-xs sm:text-sm text-zinc-400">Восстановите данные из ранее сохранённого JSON-файла.</p>
-                                <input type="file" id="import-json-input" accept="application/json" onchange="importDatabaseJson(event)" class="block w-full text-sm text-zinc-300 file:mr-3 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/15">
-                            </div>
-
-                            <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-3 md:col-span-2 border border-rose-500/20">
-                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div>
-                                        <h3 class="text-base sm:text-lg font-bold text-white">Полный сброс данных базы</h3>
-                                        <p class="text-xs sm:text-sm text-zinc-400">Полностью очистить поголовье, склад кормов, финансовый журнал, ветеринарию, поставщиков и загоны для начала учёта с чистого листа.</p>
-                                    </div>
-                                    <button type="button" onclick="openResetDemoModal()" class="px-5 py-2.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-sm font-bold shrink-0 self-start sm:self-auto transition">
-                                        Сбросить все данные
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-3 md:col-span-2">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 class="text-base sm:text-lg font-bold text-white">Установка на iPhone и сохранение данных</h3>
-                                    <span id="ios-storage-badge" class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Хранилище iPhone: проверяется...</span>
-                                </div>
-                                <p id="pwa-status-text" class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                                    Чтобы открыть приложение как отдельную программу на iPhone без панели Safari:
+                                <p id="cloud-sync-diagnostic" class="text-xs text-zinc-400">
+                                    Подсказка: убедитесь, что в Supabase выполнен SQL для таблицы <code class="text-zinc-200">farm_sync</code>, а Project URL имеет вид <code class="text-zinc-200">https://ваш-id.supabase.co</code>.
                                 </p>
                                 <ol class="list-decimal list-inside text-xs sm:text-sm text-zinc-300 space-y-2 glass-card-strong rounded-2xl p-4">
                                     <li>Откройте эту страницу на iPhone в браузере <strong>Safari</strong> (по постоянной HTTPS-ссылке, например GitHub Pages).</li>
@@ -872,6 +826,30 @@
                                     </button>
                                     <button type="button" onclick="requestPersistentStorage()" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-zinc-100 text-sm font-semibold">
                                         Закрепить память на iPhone
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Резервная копия JSON и полная очистка базы -->
+                            <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-4 md:col-span-2">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-base sm:text-lg font-bold text-white">Резервная копия и сброс данных</h3>
+                                        <p class="text-xs sm:text-sm text-zinc-400">Скачайте JSON-файл перед очисткой или полностью обнулите поголовье, корма, финансы, ветжурнал, поставщиков и загоны.</p>
+                                    </div>
+                                    <span id="ios-storage-badge" class="px-3 py-1 rounded-full bg-white/10 text-zinc-300 text-xs font-semibold self-start sm:self-auto">Хранилище: локально активно</span>
+                                </div>
+                                <p id="pwa-status-text" class="text-xs text-zinc-400"></p>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <button type="button" onclick="exportDatabaseJson()" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-sm font-semibold">
+                                        Скачать JSON-бэкап
+                                    </button>
+                                    <label class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-sm font-semibold cursor-pointer">
+                                        <span>Восстановить из JSON</span>
+                                        <input type="file" accept="application/json,.json" onchange="importDatabaseJson(event)" class="hidden">
+                                    </label>
+                                    <button type="button" onclick="openResetDemoModal()" class="px-5 py-2.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-sm font-bold">
+                                        Сбросить все данные
                                     </button>
                                 </div>
                             </div>
@@ -1040,6 +1018,9 @@
             closeModal();
             applyTheme();
             saveState(true);
+            if (getCloudSyncConfig().enabled) {
+                pushStateToCloud(false);
+            }
             showToast('Все данные базы полностью очищены', 'info');
         }
 
@@ -1059,9 +1040,14 @@
             if (!raw) return { enabled: false, url: '', key: '', farmId: '' };
             try {
                 const parsed = JSON.parse(raw);
+                let cleanUrl = String(parsed.url || '').trim().replace(/\/+$/, '');
+                if (cleanUrl && !/^https?:\/\//i.test(cleanUrl)) {
+                    cleanUrl = 'https://' + cleanUrl;
+                }
+                cleanUrl = cleanUrl.replace(/\/rest\/v1.*$/i, '');
                 return {
-                    enabled: Boolean(parsed.enabled && parsed.url && parsed.key && parsed.farmId),
-                    url: String(parsed.url || '').trim().replace(/\/+$/, ''),
+                    enabled: Boolean(parsed.enabled && cleanUrl && parsed.key && parsed.farmId),
+                    url: cleanUrl,
                     key: String(parsed.key || '').trim(),
                     farmId: String(parsed.farmId || '').trim()
                 };
@@ -1070,9 +1056,75 @@
             }
         }
 
+        function buildSupabaseHeaders(apiKey, extraHeaders = {}) {
+            const headers = {
+                'apikey': apiKey,
+                ...extraHeaders
+            };
+            // Новые ключи sb_publishable_... не являются JWT, для них Bearer не передаётся
+            if (apiKey.startsWith('eyJ')) {
+                headers['Authorization'] = `Bearer ${apiKey}`;
+            }
+            return headers;
+        }
+
+        function createSupabaseClientIfAvailable(cfg) {
+            try {
+                const sdk = window.supabase;
+                if (sdk && typeof sdk.createClient === 'function' && cfg.url && cfg.key) {
+                    return sdk.createClient(cfg.url, cfg.key, {
+                        auth: { persistSession: false, autoRefreshToken: false }
+                    });
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        function formatSupabaseHttpError(status, bodyText = '') {
+            const lower = String(bodyText || '').toLowerCase();
+            if (lower.includes('does not exist') || lower.includes('could not find the table') || lower.includes('pgrst205')) {
+                return 'Таблица farm_sync не найдена — проверьте SQL или нажмите Reload schema в Supabase';
+            }
+            if (status === 401 || status === 403) {
+                return `Доступ запрещён (код ${status}): проверьте Anon Key и отключённый RLS`;
+            }
+            const cleanSnippet = String(bodyText || '').replace(/\s+/g, ' ').trim().slice(0, 110);
+            return cleanSnippet ? `Supabase (${status}): ${cleanSnippet}` : `Ошибка Supabase (код ${status})`;
+        }
+
         function setCloudSyncConfig(cfg) {
             safeLocalStorageSet(SYNC_CONFIG_KEY, JSON.stringify(cfg));
             populateCloudSyncInputs();
+        }
+
+        function requestSupabaseJsonp(urlStr) {
+            return new Promise((resolve, reject) => {
+                const cbName = '__agro_sb_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => {
+                    cleanup();
+                    reject(new Error('Таймаут ответа от Supabase (проверьте интернет или URL проекта)'));
+                }, 9000);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+                    if (script && script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[cbName] = function (data) {
+                    cleanup();
+                    resolve(data);
+                };
+
+                const sep = urlStr.includes('?') ? '&' : '?';
+                script.src = `${urlStr}${sep}callback=${encodeURIComponent(cbName)}`;
+                script.onerror = function () {
+                    cleanup();
+                    reject(new Error('Сеть заблокировала запрос к Supabase'));
+                };
+                document.body.appendChild(script);
+            });
         }
 
         function populateCloudSyncInputs() {
@@ -1090,6 +1142,7 @@
             const dot = document.getElementById('header-sync-dot');
             const label = document.getElementById('header-sync-label');
             const badge = document.getElementById('cloud-sync-badge');
+            const diag = document.getElementById('cloud-sync-diagnostic');
 
             const map = {
                 off: { dot: 'bg-zinc-400', label: 'Локально', badge: 'Не подключено', badgeCls: 'bg-white/10 text-zinc-300' },
@@ -1103,6 +1156,10 @@
             if (badge) {
                 badge.className = `px-3 py-1 rounded-full text-xs font-semibold self-start sm:self-auto ${cur.badgeCls}`;
                 badge.textContent = cur.badge;
+            }
+            if (diag && detailText) {
+                diag.textContent = state === 'error' ? `Причина: ${detailText}` : `Статус: ${detailText}`;
+                diag.className = state === 'error' ? 'text-xs text-rose-300' : 'text-xs text-[#d8f275]';
             }
         }
 
@@ -1133,27 +1190,67 @@
                 const stamp = Number(appData.updatedAt) || Date.now();
                 appData.updatedAt = stamp;
                 const endpoint = `${cfg.url}/rest/v1/farm_sync?on_conflict=farm_id`;
-                const resp = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'apikey': cfg.key,
-                        'Authorization': `Bearer ${cfg.key}`,
-                        'Prefer': 'resolution=merge-duplicates,return=minimal'
-                    },
-                    body: JSON.stringify({
-                        farm_id: cfg.farmId,
-                        payload: appData,
-                        updated_at: stamp
-                    })
-                });
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                updateCloudSyncStatusUi('connected', `Обновлено в ${timeStr}`);
-                if (force) showToast('Данные отправлены в облако', 'success');
-            } catch (_) {
-                updateCloudSyncStatusUi('error', 'Ошибка отправки в облако');
-                if (force) showToast('Проверьте URL, ключ и SQL-таблицу в Supabase', 'error');
+                let pushed = false;
+                const sbClient = createSupabaseClientIfAvailable(cfg);
+
+                if (sbClient) {
+                    const { error } = await sbClient
+                        .from('farm_sync')
+                        .upsert(
+                            {
+                                farm_id: cfg.farmId,
+                                payload: appData,
+                                updated_at: stamp
+                            },
+                            { onConflict: 'farm_id' }
+                        );
+                    if (error) {
+                        const statusCode = Number(error.code) || (error.status ? Number(error.status) : 0);
+                        throw new Error(formatSupabaseHttpError(statusCode, `${error.code || ''} ${error.message || ''}`));
+                    }
+                    pushed = true;
+                } else {
+                    try {
+                        const resp = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: buildSupabaseHeaders(cfg.key, {
+                                'Content-Type': 'application/json',
+                                'Prefer': 'resolution=merge-duplicates,return=minimal'
+                            }),
+                            body: JSON.stringify({
+                                farm_id: cfg.farmId,
+                                payload: appData,
+                                updated_at: stamp
+                            })
+                        });
+                        if (!resp.ok) {
+                            const errBody = await resp.text().catch(() => '');
+                            throw new Error(formatSupabaseHttpError(resp.status, errBody));
+                        }
+                        pushed = true;
+                    } catch (fetchErr) {
+                        const msg = fetchErr?.message || '';
+                        if (msg.includes('Таблица farm_sync') || msg.includes('API Key') || msg.includes('RLS') || msg.includes('Доступ запрещён')) {
+                            throw fetchErr;
+                        }
+                        const jsonpUrl = `${cfg.url}/rest/v1/farm_sync?apikey=${encodeURIComponent(cfg.key)}&farm_id=${encodeURIComponent(cfg.farmId)}&payload=${encodeURIComponent(JSON.stringify(appData))}&updated_at=${encodeURIComponent(String(stamp))}`;
+                        const jResp = await requestSupabaseJsonp(jsonpUrl);
+                        if (jResp && jResp.error) {
+                            throw new Error(jResp.error);
+                        }
+                        pushed = true;
+                    }
+                }
+
+                if (pushed) {
+                    const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    updateCloudSyncStatusUi('connected', `Обновлено в ${timeStr}`);
+                    if (force) showToast('Данные отправлены в облако', 'success');
+                }
+            } catch (err) {
+                const msg = err?.message || 'Ошибка отправки в облако';
+                updateCloudSyncStatusUi('error', msg);
+                if (force) showToast(msg, 'error');
             } finally {
                 isCloudSyncBusy = false;
             }
@@ -1166,15 +1263,41 @@
             if (manual) updateCloudSyncStatusUi('syncing');
             try {
                 const endpoint = `${cfg.url}/rest/v1/farm_sync?farm_id=eq.${encodeURIComponent(cfg.farmId)}&select=payload,updated_at`;
-                const resp = await fetch(endpoint, {
-                    method: 'GET',
-                    headers: {
-                        'apikey': cfg.key,
-                        'Authorization': `Bearer ${cfg.key}`
+                let rows = null;
+                const sbClient = createSupabaseClientIfAvailable(cfg);
+
+                if (sbClient) {
+                    const { data, error } = await sbClient
+                        .from('farm_sync')
+                        .select('payload,updated_at')
+                        .eq('farm_id', cfg.farmId);
+                    if (error) {
+                        const statusCode = Number(error.code) || (error.status ? Number(error.status) : 0);
+                        throw new Error(formatSupabaseHttpError(statusCode, `${error.code || ''} ${error.message || ''}`));
                     }
-                });
-                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                const rows = await resp.json();
+                    rows = Array.isArray(data) ? data : [];
+                } else {
+                    try {
+                        const resp = await fetch(endpoint, {
+                            method: 'GET',
+                            headers: buildSupabaseHeaders(cfg.key)
+                        });
+                        if (!resp.ok) {
+                            const errBody = await resp.text().catch(() => '');
+                            throw new Error(formatSupabaseHttpError(resp.status, errBody));
+                        }
+                        rows = await resp.json();
+                    } catch (fetchErr) {
+                        const msg = fetchErr?.message || '';
+                        if (msg.includes('Таблица farm_sync') || msg.includes('API Key') || msg.includes('RLS') || msg.includes('Доступ запрещён')) {
+                            throw fetchErr;
+                        }
+                        const jsonpUrl = `${cfg.url}/rest/v1/farm_sync?apikey=${encodeURIComponent(cfg.key)}&farm_id=eq.${encodeURIComponent(cfg.farmId)}&select=payload,updated_at`;
+                        const jData = await requestSupabaseJsonp(jsonpUrl);
+                        rows = Array.isArray(jData) ? jData : (Array.isArray(jData?.data) ? jData.data : []);
+                    }
+                }
+
                 const remote = Array.isArray(rows) && rows[0] ? rows[0] : null;
                 const localStamp = Number(appData.updatedAt) || 0;
 
@@ -1203,9 +1326,10 @@
                     updateCloudSyncStatusUi('connected', `Актуально (${timeStr})`);
                     if (manual) showToast('Данные на устройстве уже актуальны', 'info');
                 }
-            } catch (_) {
-                updateCloudSyncStatusUi('error', 'Нет связи с облаком');
-                if (manual) showToast('Не удалось подключиться к Supabase', 'error');
+            } catch (err) {
+                const msg = err?.message || 'Не удалось подключиться к Supabase';
+                updateCloudSyncStatusUi('error', msg);
+                if (manual) showToast(msg, 'error');
             } finally {
                 isCloudSyncBusy = false;
             }
@@ -1270,7 +1394,7 @@
 
         function formatMoney(num) {
             const val = Number(num) || 0;
-            return val.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+            return val.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₸';
         }
 
         function addDaysStr(baseDateStr, deltaDays) {
@@ -1793,7 +1917,7 @@
             document.getElementById('kpi-total-weight').textContent = `${(totalWeight / 1000).toFixed(2)} т`;
             document.getElementById('kpi-avg-weight').textContent = `Ср. ${avgWeight.toFixed(1)} кг`;
             document.getElementById('kpi-avg-adg').textContent = `${avgAdg}`;
-            document.getElementById('kpi-feed-cost-day').textContent = `${Math.round(costPerHeadDay)} ₽`;
+            document.getElementById('kpi-feed-cost-day').textContent = `${Math.round(costPerHeadDay)} ₸`;
             document.getElementById('kpi-herd-feed-day').textContent = `Всё стадо/сут: ${formatMoney(herdFeedDay)}`;
 
             const heroAdgEl = document.getElementById('hero-adg-pill');
@@ -1985,7 +2109,7 @@
                         </td>
                         <td class="py-3.5 px-3">
                             <div class="text-sky-300 font-semibold">${adg} г/сут</div>
-                            <div class="text-xs text-zinc-400">${Math.round(feedDayPerHead)} ₽/сут</div>
+                            <div class="text-xs text-zinc-400">${Math.round(feedDayPerHead)} ₸/сут</div>
                         </td>
                         <td class="py-3.5 px-3 text-right whitespace-nowrap space-x-1.5">
                             <button type="button" onclick="openWeighModal('${escapeHtml(c.id)}')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs text-white font-semibold">Вес</button>
@@ -2750,7 +2874,7 @@
                     </label>
                     <label class="flex items-center gap-2 text-xs text-zinc-300">
                         <input id="vet-expense-input" type="checkbox" checked class="rounded border-white/20 bg-black/40">
-                        <span>Внести стоимость в расходы финансового журнала (если больше 0 ₽)</span>
+                        <span>Внести стоимость в расходы финансового журнала (если больше 0 ₸)</span>
                     </label>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-full bg-white/10 text-zinc-200 text-xs sm:text-sm">Отмена</button>
@@ -2853,8 +2977,8 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs text-zinc-400 mb-1">Продукция</label>
-                            <input id="sup-product-input" type="text" required placeholder="Зерно, комбикорм" class="w-full bg-black/40 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                            <label class="block text-xs text-zinc-400 mb-1">Стоимость препаратов (₽)</label>
+                            <input id="vet-cost-input" type="number" min="0" step="1" value="0" class="w-full bg-black/40 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white">
                         </div>
                         <div>
                             <label class="block text-xs text-zinc-400 mb-1">Цена за тонну (₽)</label>
@@ -3108,7 +3232,7 @@
             return [
                 `${appData.branding?.name || 'Agro Otkorm ERP'} — Сводка на ${new Date().toLocaleDateString('ru-RU')}`,
                 `Активное поголовье: ${active.length} гол. (общий вес ${totalW.toFixed(1)} кг)`,
-                `Кормодень на 1 голову: ${Math.round(calcDailyFeedCostPerHead())} ₽/сут | Склад: ${feedsLine}`,
+                `Кормодень на 1 голову: ${Math.round(calcDailyFeedCostPerHead())} ₸/сут | Склад: ${feedsLine}`,
                 `Карантин / наблюдение: ${quarantineCount} записей | Поставщиков: ${appData.suppliers.length}`,
                 `Доходы: ${formatMoney(inc)} | Расходы: ${formatMoney(exp)} | Баланс: ${formatMoney(inc - exp)}`
             ].join('\n');
@@ -3132,6 +3256,10 @@
                     <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5">
                         <div class="text-xs text-zinc-400">Поголовье и вес</div>
                         <div class="font-bold text-white mt-1">${active.length} гол. · ${totalW.toFixed(1)} кг</div>
+                    </div>
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5">
+                        <div class="text-xs text-zinc-400">Кормодень / карантин</div>
+                        <div class="font-bold text-amber-300 mt-1">${Math.round(calcDailyFeedCostPerHead())} ₸/сут · ${quarantineLogs.length} карантин</div>
                     </div>
                     <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5">
                         <div class="text-xs text-zinc-400">Кормодень / карантин</div>
