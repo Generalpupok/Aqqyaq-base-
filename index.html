@@ -294,6 +294,10 @@
                         <button type="button" onclick="switchTab('field')" title="Быстрое взвешивание" class="hidden sm:flex w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 items-center justify-center text-zinc-200 transition">
                             <span class="w-4 h-4 block" data-icon="field"></span>
                         </button>
+                        <button id="header-sync-pill" type="button" onclick="switchTab('backup')" title="Статус облачной синхронизации" class="px-3 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-zinc-300 flex items-center gap-1.5 transition">
+                            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-zinc-400"></span>
+                            <span id="header-sync-label" class="hidden sm:inline">Локально</span>
+                        </button>
                         <button type="button" onclick="openAddCattleModal()" class="px-4 py-2.5 rounded-full bg-white text-zinc-950 hover:bg-zinc-100 text-xs sm:text-sm font-bold shadow-md transition">
                             + Голова
                         </button>
@@ -769,6 +773,59 @@
                     <!-- 10. БЭКАП И ДАННЫЕ -->
                     <section id="section-backup" class="app-section hidden space-y-6">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Автоматическая облачная синхронизация iPhone <-> ПК -->
+                            <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-4 md:col-span-2 border border-[#d8f275]/25">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-base sm:text-lg font-bold text-white">Автоматическая синхронизация (iPhone ↔ Компьютер)</h3>
+                                        <p class="text-xs sm:text-sm text-zinc-400">Введённые на телефоне данные автоматически сохраняются в облако Supabase и сразу подгружаются на компьютере (и наоборот).</p>
+                                    </div>
+                                    <span id="cloud-sync-badge" class="px-3 py-1 rounded-full bg-white/10 text-zinc-300 text-xs font-semibold self-start sm:self-auto">Не подключено</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-zinc-400 mb-1">Supabase Project URL</label>
+                                        <input id="sync-url-input" type="url" placeholder="https://xxxxx.supabase.co" class="w-full bg-black/40 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-zinc-400 mb-1">Supabase Anon Key</label>
+                                        <input id="sync-key-input" type="password" placeholder="eyJhbGciOi..." class="w-full bg-black/40 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-zinc-400 mb-1">Код вашей фермы (одинаковый везде)</label>
+                                        <input id="sync-farm-id-input" type="text" placeholder="my-farm-2026" class="w-full bg-black/40 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white">
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <button type="button" onclick="saveCloudSyncSettings()" class="px-5 py-2.5 rounded-full bg-[#d8f275] hover:brightness-95 text-zinc-950 text-sm font-bold">
+                                        Подключить и синхронизировать
+                                    </button>
+                                    <button type="button" onclick="manualCloudSyncNow()" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white text-sm font-semibold">
+                                        Обновить сейчас
+                                    </button>
+                                    <button type="button" onclick="disableCloudSync()" class="px-4 py-2.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-xs sm:text-sm font-semibold">
+                                        Отключить облако
+                                    </button>
+                                </div>
+
+                                <details class="glass-card-strong rounded-2xl p-4 text-xs sm:text-sm text-zinc-300">
+                                    <summary class="cursor-pointer font-semibold text-white">Инструкция: как настроить бесплатное облако за 2 минуты (без карты)</summary>
+                                    <ol class="list-decimal list-inside space-y-2 mt-3 text-zinc-300">
+                                        <li>Зайдите на <strong>supabase.com</strong> → создайте бесплатный проект (Free tier).</li>
+                                        <li>Откройте в меню слева <strong>SQL Editor</strong> → нажмите <strong>New query</strong>, вставьте этот код и нажмите <strong>Run</strong>:
+                                            <div class="mt-1.5 flex items-center justify-between gap-2 bg-black/60 border border-white/10 rounded-xl p-2.5 font-mono text-xs text-[#d8f275] overflow-x-auto">
+                                                <code id="supabase-sql-snippet">create table if not exists public.farm_sync (farm_id text primary key, payload jsonb not null, updated_at bigint not null); alter table public.farm_sync disable row level security;</code>
+                                                <button type="button" onclick="copySupabaseSql()" class="px-3 py-1 rounded-lg bg-white/10 text-white font-sans text-xs shrink-0">Копировать</button>
+                                            </div>
+                                        </li>
+                                        <li>Перейдите в <strong>Project Settings → API</strong>, скопируйте <strong>Project URL</strong> и <strong>anon public key</strong>, вставьте выше и придумайте свой секретный <strong>Код фермы</strong>.</li>
+                                        <li>Введите эти же 3 поля на iPhone и на компьютере — после этого все изменения будут синхронизироваться автоматически каждые 8 секунд и при каждом сохранении.</li>
+                                    </ol>
+                                </details>
+                            </div>
+
                             <div class="glass-card rounded-[28px] p-5 sm:p-6 space-y-3">
                                 <h3 class="text-base sm:text-lg font-bold text-white">Экспорт базы данных</h3>
                                 <p class="text-xs sm:text-sm text-zinc-400">Скачайте полный снимок поголовья, кормов, финансов, ветжурнала, поставщиков и плана загонов.</p>
@@ -867,6 +924,7 @@
         // КОНСТАНТЫ, ИКОНКИ И СОСТОЯНИЕ ПРИЛОЖЕНИЯ
         // =========================================================================
         const STORAGE_KEY = 'agro_otkorm_erp_state_v1';
+        const SYNC_CONFIG_KEY = 'agro_otkorm_cloud_sync_cfg_v1';
 
         const SVG_ICONS = {
             dashboard: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-full h-full"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
@@ -978,10 +1036,10 @@
                 }
             } catch (_) {}
             appData = createEmptyState();
+            appData.updatedAt = Date.now();
             closeModal();
             applyTheme();
             saveState(true);
-            switchTab('dashboard');
             showToast('Все данные базы полностью очищены', 'info');
         }
 
@@ -989,6 +1047,214 @@
         let weightChartInstance = null;
         let financeChartInstance = null;
         let pendingCustomLogoUrl = '';
+        let cloudSyncTimer = null;
+        let cloudPushDebounceTimer = null;
+        let isCloudSyncBusy = false;
+
+        // =========================================================================
+        // ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (SUPABASE REST API — IPHONE <-> ПК)
+        // =========================================================================
+        function getCloudSyncConfig() {
+            const raw = safeLocalStorageGet(SYNC_CONFIG_KEY);
+            if (!raw) return { enabled: false, url: '', key: '', farmId: '' };
+            try {
+                const parsed = JSON.parse(raw);
+                return {
+                    enabled: Boolean(parsed.enabled && parsed.url && parsed.key && parsed.farmId),
+                    url: String(parsed.url || '').trim().replace(/\/+$/, ''),
+                    key: String(parsed.key || '').trim(),
+                    farmId: String(parsed.farmId || '').trim()
+                };
+            } catch (_) {
+                return { enabled: false, url: '', key: '', farmId: '' };
+            }
+        }
+
+        function setCloudSyncConfig(cfg) {
+            safeLocalStorageSet(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+            populateCloudSyncInputs();
+        }
+
+        function populateCloudSyncInputs() {
+            const cfg = getCloudSyncConfig();
+            const urlEl = document.getElementById('sync-url-input');
+            const keyEl = document.getElementById('sync-key-input');
+            const farmEl = document.getElementById('sync-farm-id-input');
+            if (urlEl && !urlEl.value) urlEl.value = cfg.url;
+            if (keyEl && !keyEl.value) keyEl.value = cfg.key;
+            if (farmEl && !farmEl.value) farmEl.value = cfg.farmId;
+            updateCloudSyncStatusUi(cfg.enabled ? 'connected' : 'off');
+        }
+
+        function updateCloudSyncStatusUi(state, detailText = '') {
+            const dot = document.getElementById('header-sync-dot');
+            const label = document.getElementById('header-sync-label');
+            const badge = document.getElementById('cloud-sync-badge');
+
+            const map = {
+                off: { dot: 'bg-zinc-400', label: 'Локально', badge: 'Не подключено', badgeCls: 'bg-white/10 text-zinc-300' },
+                syncing: { dot: 'bg-amber-400 animate-pulse', label: 'Синхр...', badge: 'Синхронизация...', badgeCls: 'bg-amber-500/20 text-amber-300' },
+                connected: { dot: 'bg-[#d8f275]', label: 'Облако OK', badge: detailText || 'Синхронизировано', badgeCls: 'bg-[#d8f275]/20 text-[#d8f275]' },
+                error: { dot: 'bg-rose-400', label: 'Ошибка сети', badge: detailText || 'Ошибка подключения', badgeCls: 'bg-rose-500/20 text-rose-300' }
+            };
+            const cur = map[state] || map.off;
+            if (dot) dot.className = `w-2 h-2 rounded-full ${cur.dot}`;
+            if (label) label.textContent = cur.label;
+            if (badge) {
+                badge.className = `px-3 py-1 rounded-full text-xs font-semibold self-start sm:self-auto ${cur.badgeCls}`;
+                badge.textContent = cur.badge;
+            }
+        }
+
+        function copySupabaseSql() {
+            const codeEl = document.getElementById('supabase-sql-snippet');
+            if (!codeEl) return;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = codeEl.textContent || '';
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('SQL-команда скопирована', 'success');
+            } catch (_) {
+                showToast('Не удалось скопировать SQL', 'warning');
+            }
+        }
+
+        async function pushStateToCloud(force = false) {
+            const cfg = getCloudSyncConfig();
+            if (!cfg.enabled || isCloudSyncBusy) return;
+            isCloudSyncBusy = true;
+            updateCloudSyncStatusUi('syncing');
+            try {
+                const stamp = Number(appData.updatedAt) || Date.now();
+                appData.updatedAt = stamp;
+                const endpoint = `${cfg.url}/rest/v1/farm_sync?on_conflict=farm_id`;
+                const resp = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': cfg.key,
+                        'Authorization': `Bearer ${cfg.key}`,
+                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                    },
+                    body: JSON.stringify({
+                        farm_id: cfg.farmId,
+                        payload: appData,
+                        updated_at: stamp
+                    })
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                updateCloudSyncStatusUi('connected', `Обновлено в ${timeStr}`);
+                if (force) showToast('Данные отправлены в облако', 'success');
+            } catch (_) {
+                updateCloudSyncStatusUi('error', 'Ошибка отправки в облако');
+                if (force) showToast('Проверьте URL, ключ и SQL-таблицу в Supabase', 'error');
+            } finally {
+                isCloudSyncBusy = false;
+            }
+        }
+
+        async function pullStateFromCloud(manual = false) {
+            const cfg = getCloudSyncConfig();
+            if (!cfg.enabled || isCloudSyncBusy) return;
+            isCloudSyncBusy = true;
+            if (manual) updateCloudSyncStatusUi('syncing');
+            try {
+                const endpoint = `${cfg.url}/rest/v1/farm_sync?farm_id=eq.${encodeURIComponent(cfg.farmId)}&select=payload,updated_at`;
+                const resp = await fetch(endpoint, {
+                    method: 'GET',
+                    headers: {
+                        'apikey': cfg.key,
+                        'Authorization': `Bearer ${cfg.key}`
+                    }
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const rows = await resp.json();
+                const remote = Array.isArray(rows) && rows[0] ? rows[0] : null;
+                const localStamp = Number(appData.updatedAt) || 0;
+
+                if (remote && remote.payload && Number(remote.updated_at) > localStamp) {
+                    const def = createDefaultState();
+                    const keepTab = appData.activeTab || 'dashboard';
+                    appData = {
+                        ...def,
+                        ...remote.payload,
+                        activeTab: keepTab,
+                        branding: { ...def.branding, ...(remote.payload.branding || {}) },
+                        updatedAt: Number(remote.updated_at)
+                    };
+                    safeLocalStorageSet(STORAGE_KEY, JSON.stringify(appData));
+                    applyTheme();
+                    renderAll();
+                    const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    updateCloudSyncStatusUi('connected', `Получено в ${timeStr}`);
+                    if (manual) showToast('Новые данные загружены с другого устройства', 'success');
+                } else if (!remote && localStamp > 0) {
+                    isCloudSyncBusy = false;
+                    await pushStateToCloud(manual);
+                    return;
+                } else {
+                    const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    updateCloudSyncStatusUi('connected', `Актуально (${timeStr})`);
+                    if (manual) showToast('Данные на устройстве уже актуальны', 'info');
+                }
+            } catch (_) {
+                updateCloudSyncStatusUi('error', 'Нет связи с облаком');
+                if (manual) showToast('Не удалось подключиться к Supabase', 'error');
+            } finally {
+                isCloudSyncBusy = false;
+            }
+        }
+
+        async function saveCloudSyncSettings() {
+            const url = (document.getElementById('sync-url-input')?.value || '').trim().replace(/\/+$/, '');
+            const key = (document.getElementById('sync-key-input')?.value || '').trim();
+            const farmId = (document.getElementById('sync-farm-id-input')?.value || '').trim();
+            if (!url || !key || !farmId) {
+                showToast('Заполните Project URL, Anon Key и Код фермы', 'warning');
+                return;
+            }
+            setCloudSyncConfig({ enabled: true, url, key, farmId });
+            startCloudSyncLoop();
+            await pullStateFromCloud(true);
+        }
+
+        async function manualCloudSyncNow() {
+            const cfg = getCloudSyncConfig();
+            if (!cfg.enabled) {
+                showToast('Сначала заполните настройки Supabase и нажмите «Подключить»', 'warning');
+                return;
+            }
+            await pullStateFromCloud(true);
+        }
+
+        function disableCloudSync() {
+            setCloudSyncConfig({ enabled: false, url: '', key: '', farmId: '' });
+            if (cloudSyncTimer) {
+                clearInterval(cloudSyncTimer);
+                cloudSyncTimer = null;
+            }
+            showToast('Облачная синхронизация отключена', 'info');
+        }
+
+        function startCloudSyncLoop() {
+            if (cloudSyncTimer) {
+                clearInterval(cloudSyncTimer);
+                cloudSyncTimer = null;
+            }
+            const cfg = getCloudSyncConfig();
+            if (!cfg.enabled) return;
+            cloudSyncTimer = setInterval(() => {
+                if (!document.hidden) {
+                    pullStateFromCloud(false);
+                }
+            }, 8000);
+        }
 
         // =========================================================================
         // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -1068,9 +1334,17 @@
         }
 
         function saveState(rerender = true) {
+            appData.updatedAt = Date.now();
             safeLocalStorageSet(STORAGE_KEY, JSON.stringify(appData));
             if (rerender) {
                 renderAll();
+            }
+            const cfg = getCloudSyncConfig();
+            if (cfg.enabled) {
+                if (cloudPushDebounceTimer) clearTimeout(cloudPushDebounceTimer);
+                cloudPushDebounceTimer = setTimeout(() => {
+                    pushStateToCloud(false);
+                }, 600);
             }
         }
 
@@ -2997,6 +3271,7 @@
                 loadState();
                 applyTheme();
                 renderAll();
+                pullStateFromCloud(false);
             }
         });
 
@@ -3008,6 +3283,9 @@
             switchTab(appData.activeTab || 'dashboard');
             registerPwaServiceWorker();
             requestPersistentStorage(false);
+            populateCloudSyncInputs();
+            startCloudSyncLoop();
+            pullStateFromCloud(false);
         });
     </script>
 </body>
